@@ -2,18 +2,6 @@
 
 #include "gpio.h"
 
-/* GPIOx Register Offset */
-#define GPIOx_MODER_OFFSET 0x00U
-#define GPIOx_OTYPER_OFFSET 0x04U
-#define GPIOx_OSPEEDR_OFFEST 0x08U
-#define GPIOx_PUPDR_OFFSET 0x0CU
-#define GPIOx_IDR_OFFSET 0x10U
-#define GPIOx_ODR_OFFSET 0x14U
-#define GPIOx_BSRR_OFFSET 0x18U
-#define GPIOx_LCKR_OFFSET 0x1CU
-#define GPIOx_AFRl_OFFSET 0x20U
-#define GPIOx_AFRH_OFFSET 0x24U
-
 /* RCC Base Address */
 #define RCC_BASE 0x40023800UL
 
@@ -59,4 +47,26 @@ static void gpio_clck_enb(gpio_reg_t *GPIOx)
     {
         RCC_AHB1ENR |= (1U << GPIO_H_EN);
     }
+}
+
+/* GPIO Initialization */
+void gpio_init(gpio_reg_t *GPIOx, uint8_t pin, GPIO_mode_t mode)
+{
+    /* GPIO Peripheral Clock Enable */
+    gpio_clck_enb(GPIOx);
+
+    /* MODER Register */
+    uint32_t shift = 2U * pin;
+    uint32_t mask = 3U << shift;
+
+    GPIOx->MODER &= ~mask;                           // Clear Bits
+    GPIOx->MODER |= ((uint32_t)mode << shift);      // Set Bits
+
+    /* OTYPER Register */
+    GPIOx->OTYPER &= ~(1U << pin);             // Push-pull
+
+
+    /* OSPEEDR Register */
+    GPIOx->OSPEEDR &= ~mask;
+    GPIOx->OSPEEDR |= ((uint32_t)1 << shift);         // Medium speed
 }

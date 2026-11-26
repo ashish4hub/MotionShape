@@ -28,19 +28,43 @@ typedef enum
     GPIO_HIGH
 }GPIO_state_t;
 
+/* GPIO Output Type */
+typedef enum
+{
+    GPIO_OTYPE_PUSH_PULL = 0,
+    GPIO_OTYPE_OPEN_DRAIN
+} GPIO_OutputType_t;
+
+/* GPIO Output Speed Register */
+typedef enum
+{
+    GPIO_OUTPUT_LOW = 0,
+    GPIO_OUTPUT_MEDIUM,
+    GPIO_OUTPUT_HIGH,
+    GPIO_OUTPUT_VERY_HIGH
+}GPIO_ospeedr_t;
+
+/* GPIO Pull-up Pull-down */
+typedef enum
+{
+    GPIO_NO_PULL = 0,
+    GPIO_PULL_UP,
+    GPIO_PULL_DOWN,
+}GPIO_pull_up_down_t;
+
 /* Register Structure */
 typedef struct 
 {
-    volatile uint32_t moder;
-    volatile uint32_t otyper;
-    volatile uint32_t ospeedr;
-    volatile uint32_t pupdr;
-    volatile uint32_t idr;
-    volatile uint32_t odr;
-    volatile uint32_t bsrr;
-    volatile uint32_t lcklr;
-    volatile uint32_t afrl;
-    volatile uint32_t afrh;
+    volatile uint32_t MODER;
+    volatile uint32_t OTYPER;
+    volatile uint32_t OSPEEDR;
+    volatile uint32_t PUPDR;
+    volatile uint32_t IDR;
+    volatile uint32_t ODR;
+    volatile uint32_t BSRR;
+    volatile uint32_t LCKLR;
+    volatile uint32_t AFRL;
+    volatile uint32_t AFRH;
 } gpio_reg_t;
 
 #define GPIOA ((gpio_reg_t *)GPIOA_BASE)
@@ -50,9 +74,6 @@ typedef struct
 #define GPIOE ((gpio_reg_t *)GPIOE_BASE)
 #define GPIOH ((gpio_reg_t *)GPIOH_BASE)
 
-void gpio_init(void);
-void gpio_write(void);
-void gpio_read(void);
-void gpio_toggle(void);
+void gpio_init(gpio_reg_t *GPIOx, uint8_t pin, GPIO_mode_t mode);
 
 #endif

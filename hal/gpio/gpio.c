@@ -68,5 +68,96 @@ void gpio_init(gpio_reg_t *GPIOx, uint8_t pin, GPIO_mode_t mode)
 
     /* OSPEEDR Register */
     GPIOx->OSPEEDR &= ~mask;
-    GPIOx->OSPEEDR |= ((uint32_t)1 << shift);         // Medium speed
+    GPIOx->OSPEEDR |= ((uint32_t)0 << shift);         // Low speed
+}
+
+/* GPIO Write Function */
+void gpio_write(gpio_reg_t *GPIOx, uint8_t pin, GPIO_state_t state)
+{
+    if(state == GPIO_HIGH)
+    {
+        GPIOx->ODR |= (GPIO_HIGH << pin);
+    }
+    else if (state == GPIO_LOW)
+    {
+        GPIOx->ODR &= ~(GPIO_HIGH << pin);
+    }
+}
+
+/* GPIO Output Type Set Function */
+void gpio_set_out_type(gpio_reg_t *GPIOx, uint8_t pin, GPIO_OutputType_t out_type)
+{
+    if(out_type == GPIO_OTYPE_OPEN_DRAIN)
+    {
+        GPIOx->OTYPER |= (1U << pin);
+    }
+    if (out_type == GPIO_OTYPE_PUSH_PULL)
+    {
+        GPIOx->OTYPER &= ~(1U << pin);
+    }
+}
+
+/* GPIO Output Speed */
+void gpio_set_out_speed(gpio_reg_t *GPIOx, uint8_t pin, GPIO_ospeedr_t out_speed)
+{
+    /* OSPEEDR Register */
+    uint32_t shift = 2U * pin;
+    uint32_t mask = 3U << shift;
+
+    /* Clear Bit */
+    GPIOx->OSPEEDR &= ~mask;
+
+    if (out_speed == GPIO_OUT_SPEED_LOW)
+    {
+        GPIOx->OSPEEDR &= ~mask;
+    }
+    else if (out_speed == GPIO_OUT_SPEED_MEDIUM)
+    {
+        GPIOx->OSPEEDR |= (GPIO_OUT_SPEED_MEDIUM << shift);
+    }
+    else if (out_speed == GPIO_OUT_SPEED_HIGH)
+    {
+        GPIOx->OSPEEDR |= (GPIO_OUT_SPEED_HIGH << shift);
+    }
+    else if (out_speed == GPIO_OUT_SPEED_VERY_HIGH)
+    {
+        GPIOx->OSPEEDR |= (GPIO_OUT_SPEED_VERY_HIGH << shift);
+    }
+
+}
+
+/* GPIO Pull-up/Pull-down */
+void gpio_set_pull(gpio_reg_t *GPIOx, uint8_t pin, GPIO_pull_up_down_t gpio_pull)
+{
+    /* GPIO_PUPDR Registetr */
+    uint32_t shift = 2U * pin;
+    uint32_t mask = (3U << shift);
+
+    /* Clear Bit */
+    GPIOx->PUPDR &= ~mask;
+
+    if (gpio_pull == GPIO_NO_PULL)
+    {
+        GPIOx->PUPDR &= ~(GPIO_NO_PULL << shift);
+    }
+    else if (gpio_pull == GPIO_PULL_UP)
+    {
+        GPIOx->PUPDR |= (GPIO_PULL_UP << shift);
+    }
+    else if (gpio_pull == GPIO_PULL_DOWN)
+    {
+        GPIOx->PUPDR |= (GPIO_PULL_DOWN << shift);
+    }
+}
+
+/* GPIO Read */
+GPIO_state_t gpio_read(gpio_reg_t *GPIOx, uint8_t pin)
+{
+    uint32_t value = GPIOx->IDR >> pin;
+
+    if ((value & 1) == 1U)
+    {
+        return GPIO_HIGH;
+    }
+    else return GPIO_LOW;
 }

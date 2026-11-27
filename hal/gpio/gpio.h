@@ -67,6 +67,7 @@ typedef struct
     volatile uint32_t AFRH;
 } gpio_reg_t;
 
+/* GPIO Register Address */
 #define GPIOA ((gpio_reg_t *)GPIOA_BASE)
 #define GPIOB ((gpio_reg_t *)GPIOB_BASE)
 #define GPIOC ((gpio_reg_t *)GPIOC_BASE)
@@ -80,5 +81,7 @@ void gpio_set_out_type(gpio_reg_t *GPIOx, uint8_t pin, GPIO_OutputType_t out_typ
 void gpio_set_out_speed(gpio_reg_t *GPIOx, uint8_t pin, GPIO_ospeedr_t out_speed);
 void gpio_set_pull(gpio_reg_t *GPIOx, uint8_t pin, GPIO_pull_up_down_t gpio_pull);
 GPIO_state_t gpio_read(gpio_reg_t *GPIOx, uint8_t pin);
+void gpio_set_alternate_function(gpio_reg_t *GPIOx, uint8_t pin, uint8_t alternate_fnc);
+void gpio_toggle(gpio_reg_t *GPIOx, uint8_t pin);
 
 #endif

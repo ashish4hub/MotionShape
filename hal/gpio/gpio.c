@@ -1,5 +1,10 @@
 /* GPIO Driver For STM32F401 */
 
+/*
+* Target MCU = STM32F401
+* F_CPU = 84 MHz
+*/
+
 #include "gpio.h"
 
 /* RCC Base Address */
@@ -160,4 +165,29 @@ GPIO_state_t gpio_read(gpio_reg_t *GPIOx, uint8_t pin)
         return GPIO_HIGH;
     }
     else return GPIO_LOW;
+}
+
+/* GPIO Alternate Function */
+void gpio_set_alternate_function(gpio_reg_t *GPIOx, uint8_t pin, uint8_t alternate_fnc)
+{
+    /* AFRL & AFRH Register */
+    uint32_t shift = (4U * (pin % 8));
+    uint32_t mask = 0xFU << shift;
+
+    if (pin <= 7)
+    {
+        GPIOx->AFRL &= ~mask;
+        GPIOx->AFRL |= (alternate_fnc << shift);
+    }
+    else if (pin > 7)
+    {
+        GPIOx->AFRH &= ~mask;
+        GPIOx->AFRH |= (alternate_fnc << shift);
+    }
+}
+
+/* GPIO Toggle Pin */
+void gpio_toggle(gpio_reg_t *GPIOx, uint8_t pin)
+{
+    GPIOx->ODR ^= (1U << pin);
 }

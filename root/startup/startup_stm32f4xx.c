@@ -1,7 +1,7 @@
 /* Startup */
 /*
 * Target MCU: STM32 F401CCU6
-* CPU: ARM Cortex M0+ Architecture
+* CPU: ARM Cortex-M4 Architecture
 * F_CPU: 84 MHz
 * Flash: 256Kb
 * SRAM: 64Kb

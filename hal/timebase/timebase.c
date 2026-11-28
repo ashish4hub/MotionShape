@@ -116,3 +116,14 @@ uint32_t timebase_get_ms(void)
     return system_tick_ms;
 }
 
+/* Create Non-blocking delays and update current time in reference variable */
+uint8_t nb_wait_ms(uint32_t *prv_time, uint32_t delay)
+{
+    uint32_t now = timebase_get_ms();
+    if (now - *prv_time >= delay)
+    {
+        *prv_time = now;
+        return 1;
+    }
+    return 0;
+}

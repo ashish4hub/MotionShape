@@ -12,9 +12,10 @@
 * Provides Non-blocking delay functionality
 */
 
-#include <stdint.h>
 
 #include "timebase.h"
+#include "../core/cortex_m4.h"
+#include "../nvic/nvic.h"
 
 /* TIM2 Base Address */
 #define TIM2_BASE 0x40000000UL
@@ -38,16 +39,25 @@
 typedef struct
 {
     uint32_t CR1;
+    uint32_t CR2;
+    uint32_t SMCR;
     uint32_t DIER;
     uint32_t SR;
     uint32_t EGR;
+    uint32_t CCMR1;
+    uint32_t CCMR2;
+    uint32_t CCER;
     uint32_t CNT;
     uint32_t PSC;
     uint32_t ARR;
 }tim2_reg_t;
 
-tim2_reg_t *TIM2;
+#define TIM2 ((tim2_reg_t *)TIM2_BASE)
 
+/* System Tick Counter */
+static volatile uint32_t system_tick_ms = 0;
+
+/* Initialize TIM2 for Generating 1 MS Ticks */
 void timebase_init(void)
 {
     /* Set TIM2 in RCC_APB1RSTR */
@@ -74,7 +84,7 @@ void timebase_init(void)
     TIM2->CNT = 0U;                 // Start count from 0
 
     /* TIM2_EGR Register */
-    TIM2->EGR |= (1U << 0);         // Re-initialize the counter and generate an update event
+    TIM2->EGR = (1U << 0);         // Re-initialize the counter and generate an update event
 
     /* TIM2_SR Register */
     TIM2->SR = ~(1U << 0);           // Clear Update event flag
@@ -82,4 +92,27 @@ void timebase_init(void)
     /* TIM2_DIER Register */
     TIM2->DIER |= (1U << 0);         // Enable TIM2 Upadte Interrupt
 
+    /* Enable TIM2 Interrupt in NVIC */
+    nvic_enable_irq(TIM2_IRQn);
+
+    /* Enable Counter */
+    TIM2->CR1 |= (1 << 0U);
 }
+
+/* Interrupt Service */
+void TIM2_IRQHandler(void)
+{
+    if(TIM2->SR & (1U << 0))
+    {
+        TIM2->SR = ~(1U << 0);
+
+        system_tick_ms++;
+    }
+}
+
+/* Return Current Ticks */
+uint32_t timebase_get_ms(void)
+{
+    return system_tick_ms;
+}
+

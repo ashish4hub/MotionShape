@@ -3,4 +3,8 @@
 
 void system_init(void);
 
+uint32_t system_get_sysclk(void);
+uint32_t system_get_hclk(void);
+uint32_t system_get_pclk1(void);
+
 #endif

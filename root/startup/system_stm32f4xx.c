@@ -1,169 +1,258 @@
-#include <stdint.h>
+/*============== System Intialization ===============*/
+
+/*
+* Target MCU: STM32F401CCU6
+* Frequency: 84 MHz
+* Core: ARM Cortex-M4
+*/
+
+/*
+* Set-up HSI
+* Enable PWR Pripheral Clock
+* Selects SCALE2 Mode Volateg Scaling
+* Configures FLASH and sets Latency to 2-Wait states
+* Selects PLL as System clock
+*/
+
 
 #include "system_stm32f4xx.h"
+#include "../../hal/core/stm32f401xx.h"
 
-/* RCC Base Address */
-#define RCC_BASE 0x40023800UL
+#define HSI 16000000UL
 
-/* RCC Register Address */
-#define RCC_CR (*(volatile uint32_t*)(RCC_BASE + 0x00U))
-#define RCC_PLLCFGR (*(volatile uint32_t*)(RCC_BASE + 0x04U))
-#define RCC_CFGR (*(volatile uint32_t*)(RCC_BASE + 0x08U))
-#define RCC_AHB1ENR (*(volatile uint32_t*)(RCC_BASE + 0x30U))
-#define RCC_APB1ENR (*(volatile uint32_t*)(RCC_BASE + 0x40U))
-
-/* RCC_CR Register Bits */
-#define RCC_CR_HSION_POS 0U
-#define RCC_CR_HSIRDY_POS 1U
-
-#define RCC_CR_PLLON_POS 24U
-#define RCC_CR_PLLRDY_POS 25U
-
-/* RCC_CR Bit Masks */
-#define RCC_CR_HSION (1U << RCC_CR_HSION_POS)
-#define RCC_CR_HSIRDY (1U << RCC_CR_HSIRDY_POS)
-#define RCC_CR_PLLON (1U << RCC_CR_PLLON_POS)
-#define RCC_CR_PLLRDY (1U << RCC_CR_PLLRDY_POS)
-
-/* RCC_PLLCFGR Bits */
-#define RCC_PLLCFGR_PLLM_POS 0U
-#define RCC_PLLCFGR_PLLN_POS 6U
-#define RCC_PLLCFGR_PLLP_POS 16U
-#define RCC_PLLCFGR_PLLSRC_POS 22U
-#define RCC_PLLCFGR_PLLQ_POS 24U
-
-/* RCC_PLLCFGR Bit Mask */
-#define RCC_PLLCFGR_PLLM (16U << RCC_PLLCFGR_PLLM_POS)
-#define RCC_PLLCFGR_PLLN (336U << RCC_PLLCFGR_PLLN_POS)
-#define RCC_PLLCFGR_PLLP (1U << RCC_PLLCFGR_PLLP_POS)
-#define RCC_PLLCFGR_PLLSRC (0U << RCC_PLLCFGR_PLLSRC_POS)
-#define RCC_PLLCFGR_PLLQ (7U << RCC_PLLCFGR_PLLQ_POS)
-
-/* RCC_CFGR Bits */
-#define RCC_CFGR_SW_POS 0U
-#define RCC_CFGR_SWS_POS 2U
-#define RCC_CFGR_HPRE_POS 4U
-#define RCC_CFGR_PPRE1_POS 10U
-#define RCC_CFGR_PPRE2_POS 13U
-
-/* RCC_CFGR Bit Mask */
-#define RCC_CFGR_SW (0x2U << RCC_CFGR_SW_POS)
-#define RCC_CFGR_SW_MASK (0X3U << RCC_CFGR_SW_POS)
-
-#define RCC_CFGR_HPRE (0x0U << RCC_CFGR_HPRE_POS)
-#define RCC_CFGR_HPRE_MASK (0x7U << RCC_CFGR_HPRE_POS)
-
-#define RCC_CFGR_PPRE1 (0x4U << RCC_CFGR_PPRE1_POS)
-#define RCC_CFGR_PPRE1_MASK (0X7U << RCC_CFGR_PPRE1_POS)
-
-#define RCC_CFGR_PPRE2 (0x0U << RCC_CFGR_PPRE2_POS)
-#define RCC_CFGR_PPRE2_MASK (0X7U << RCC_CFGR_PPRE2_POS)
-
-#define RCC_CFGR_SWS (0x2U << RCC_CFGR_SWS_POS)
-
-/* RCC_APB1ENR Bits */
-#define RCC_APB1ENR_PWREN_POS 28U
-
-/* RCC_APB1ENR Bit Mask */
-#define RCC_APB1ENR_PWREN (1U << RCC_APB1ENR_PWREN_POS)
-
-/* Flash Base Address */
-#define FLASH_BASE 0x40023C00UL
-
-/* Flash Reister Address */
-#define FLASH_ACR (*(volatile uint32_t*)(FLASH_BASE + 0x00U))
-
-/* FLASH_ACR Bits */
-#define FLASH_ACR_DCEN_POS 10U
-#define FLASH_ACR_ICEN_POS 9U
-#define FLASH_ACR_PRFTEN_POS 8U
-#define FLASH_ACR_LATENCY_POS 0U
-
-/* FLASH_ACR Bit Mask */
-#define FLASH_ACR_DCEN (1U << FLASH_ACR_DCEN_POS)
-#define FLASH_ACR_ICEN (1U << FLASH_ACR_ICEN_POS)
-#define FLASH_ACR_PRFTEN (1U << FLASH_ACR_PRFTEN_POS)
-#define FLASH_ACR_LATENCY_MASK (0xFU << FLASH_ACR_LATENCY_POS)
-#define FLASH_ACR_LATENCY (2U << FLASH_ACR_LATENCY_POS)
-
-/* PWR Base Address */
-#define PWR_BASE 0X40007000UL
-
-/* PWR_CR Register Address */
-#define PWR_CR (*(volatile uint32_t*)(PWR_BASE + 0x00U))
-
-/* PWR_CR Bits */
-#define PWR_CR_VOS_POS 14U
-
-/* PWR_CR Bit Mask */
-#define PWR_CR_VOS (0x3U << PWR_CR_VOS_POS)
-#define PWR_CR_VOS_SCALE2 (0x2U << PWR_CR_VOS_POS)
-
-/* PWR_CSR Register Address */
-#define PWR_CSR (*(volatile uint32_t*)(PWR_BASE + 0x04U))
-
-/* PWR_CSR Bits */
-#define PWR_CSR_VOSRDY_POS 14U
-
-/* PWR_CSR Bit Mask */
-#define PWR_CSR_VOSRDY (1U << PWR_CSR_VOSRDY_POS)
-
+/* System Initialization */
 void system_init(void)
 {
     /* Turn On HSI */
-    RCC_CR |= RCC_CR_HSION;
+    RCC->RCC_CR |= (1U << 0);
 
-    while ((RCC_CR & RCC_CR_HSIRDY) == 0U)
+    while ((RCC->RCC_CR & (1U << 1)) == 0U)
     {
         /* Wait until HSI is ready */
     }
 
     /* Enable PWR Peripheral Clock */
-    RCC_APB1ENR |= RCC_APB1ENR_PWREN;
+    RCC->RCC_APB1ENR |= (1U << 28);
 
-    /* Configure Volatge Scaling */
-    PWR_CR = (PWR_CR & ~PWR_CR_VOS) | PWR_CR_VOS_SCALE2;
+    /* Configure Volatge Scaling: SCALE 2 Mode */
+    PWR->PWR_CR = (PWR->PWR_CR & ~(3U << 14)) | (2U << 14);
 
-    while (!((PWR_CSR & PWR_CSR_VOSRDY) == 0x4000U))
+    while (!((PWR->PWR_CSR & (1U << 14)) == 0U))
     {
         /* Wait until voltage scaling is ready */
     }
 
-    FLASH_ACR |= FLASH_ACR_DCEN | 
-                 FLASH_ACR_ICEN |
-                 FLASH_ACR_PRFTEN;
+    FLASH->FLASH_ACR |= (1U << 10)
+                     |  (1U << 9)
+                     |  (1U << 8);
 
-    FLASH_ACR = (FLASH_ACR & ~FLASH_ACR_LATENCY_MASK) | FLASH_ACR_LATENCY;
+    /* Configure FALSH Latency 2 wait States */
+    FLASH->FLASH_ACR = (FLASH->FLASH_ACR & ~(7U << 0)) | (2U << 0);
 
-    RCC_CR &= ~RCC_CR_PLLON;
+    /* PLL Off */
+    RCC->RCC_CR &= ~(1U << 24);
 
-    while ((RCC_CR & RCC_CR_PLLRDY) != 0)
-    {
-        /* Wait until PLL is not ready */
-    }
-    
-
-    RCC_PLLCFGR = RCC_PLLCFGR_PLLM |
-                  RCC_PLLCFGR_PLLN |
-                  RCC_PLLCFGR_PLLP |
-                  RCC_PLLCFGR_PLLSRC |
-                  RCC_PLLCFGR_PLLQ;
-
-    RCC_CR |= RCC_CR_PLLON;
-
-    while ((RCC_CR & RCC_CR_PLLRDY) == 0)
+    while ((RCC->RCC_CR & (1U << 25)) != 0)
     {
         /* Wait until PLL is ready */
     }
     
-    RCC_CFGR = (RCC_CFGR & ~RCC_CFGR_HPRE_MASK) | RCC_CFGR_HPRE;
-    RCC_CFGR = (RCC_CFGR & ~RCC_CFGR_PPRE1_MASK) | RCC_CFGR_PPRE1;
-    RCC_CFGR = (RCC_CFGR & ~RCC_CFGR_PPRE2_MASK) | RCC_CFGR_PPRE2;
-    RCC_CFGR = (RCC_CFGR & ~RCC_CFGR_SW_MASK) | RCC_CFGR_SW;
 
-    while ((RCC_CFGR & RCC_CFGR_SWS) != (0x2U << RCC_CFGR_SWS_POS))
+    RCC->RCC_PLLCFGR = (16U << 0)
+                     | (336U << 6)
+                     | (1U << 16)
+                     | (0U << 22)
+                     | (7U << 24);
+
+    RCC->RCC_CR |= (1U << 24);
+
+    while ((RCC->RCC_CR & (1U << 25)) == 0)
+    {
+        /* Wait until PLL is ready */
+    }
+    
+    RCC->RCC_CFGR = (RCC->RCC_CFGR & ~(0x7U << 4)) | (0U << 4);
+    RCC->RCC_CFGR = (RCC->RCC_CFGR & ~(0x7U << 10)) | (0x4U << 10);
+    RCC->RCC_CFGR = (RCC->RCC_CFGR & ~(0x7U << 13)) | (0x0U << 13);
+    RCC->RCC_CFGR = (RCC->RCC_CFGR & ~(3U << 0)) | (2U << 0);
+
+    while ((RCC->RCC_CFGR & (3U << 2)) != (2U << 2))
     {
         /* Wait until PLL is selected as System Clock */
     }
 
+}
+
+/* System Clock */
+uint32_t system_get_sysclk(void)
+{
+    uint32_t sysclck_value = 0;
+
+    uint64_t temp_sysclk_value;
+
+    /* PLL Clock Source */
+    uint32_t pllsrc = (RCC->RCC_PLLCFGR >> 22U) & 1U;
+
+    /* PLLM Division Factor */
+    uint32_t pllm = (RCC->RCC_PLLCFGR >> 0U) & 63U;
+
+    /* Multiplication Factor for VCO: PLLN */
+    uint32_t plln = (RCC->RCC_PLLCFGR >> 6) & 511U;
+
+    /* PLL Clock Division Factor: PLLP */
+    uint32_t pllp = (RCC->RCC_PLLCFGR >> 16) & 3U;
+
+    /* System Clock Switch */
+    uint32_t sysclk_source = (RCC->RCC_CFGR >> 2U) & 3U;
+
+    /* HSI Selected as SYstem Clock */
+    if(sysclk_source == 0U)
+    {
+        /* Return HSI value */
+        return HSI;
+    }
+
+    /* HSE Seleted as system clock */
+    else if(sysclk_source == 1U)
+    {
+        /* Return 0 */
+        return 0;
+    }
+
+    /* PLL Selected as System Clock */
+    else if(sysclk_source == 2U)
+    {
+        /* HSI System Clock Source */
+        if(pllsrc == 0U)
+        {
+            /* Prevent division by 0 */
+            if (pllm == 0U)
+            {
+                return 0;
+            }
+            temp_sysclk_value = ((uint64_t)HSI * plln) / pllm;
+        }
+
+        /* Current Architecture supports HSI only */
+        else if(pllsrc != 0U)
+        {
+            return 0;
+        }
+
+        /* Calculations */
+        if(pllp == 0U)
+        {
+            sysclck_value = (temp_sysclk_value / 2);
+            return sysclck_value;
+        }
+        else if(pllp == 1U)
+        {
+            sysclck_value = (temp_sysclk_value / 4);
+            return sysclck_value;
+        }
+        else if(pllp == 2U)
+        {
+            sysclck_value = (temp_sysclk_value / 6);
+            return sysclck_value;
+        }
+        else if(pllp == 3U)
+        {
+            sysclck_value = (temp_sysclk_value / 8);
+            return sysclck_value;
+        }
+    }
+}
+
+/* HCLK Clock */
+uint32_t system_get_hclk(void)
+{
+    /* HPRE */
+    uint32_t hpre = (RCC->RCC_CFGR >> 4U) & 15U;
+    
+    /* System Clock Frequency */
+    uint32_t sysclk = system_get_sysclk();
+
+    /* Decode AHB Prescaler */
+    uint16_t ahb_div_factor;
+
+    if(hpre <= 7U)
+    {
+        ahb_div_factor = 1;
+    }
+    else if(hpre == 8U)
+    {
+        ahb_div_factor = 2;
+    }
+    else if(hpre == 9U)
+    {
+        ahb_div_factor = 4;
+    }
+    else if(hpre == 10U)
+    {
+        ahb_div_factor = 8;
+    }
+    else if(hpre == 11U)
+    {
+        ahb_div_factor = 16;
+    }
+    else if(hpre == 12U)
+    {
+        ahb_div_factor = 64;
+    }
+    else if(hpre == 13U)
+    {
+        ahb_div_factor = 128;
+    }
+    else if(hpre == 14U)
+    {
+        ahb_div_factor = 256;
+    }
+    else if (hpre == 15U)
+    {
+        ahb_div_factor = 512;
+    }
+
+    /* Calculate HCLK using SYSCLK and AHB Prescaler */
+    uint32_t hclk = sysclk / ahb_div_factor;
+
+    return hclk;
+}
+
+/* PCLK1 Clock */
+uint32_t system_get_pclk1(void)
+{
+    /* PPRE1 */
+    uint32_t ppre1 = (RCC->RCC_CFGR >> 10U) & 7U;
+
+    /* HCLK for PCLK1 Calculation */
+    uint32_t hclk = system_get_hclk();
+
+    /* Decode APB1 Prescaler */
+    uint32_t apb1_div_factor;
+
+    if(ppre1 <= 3)
+    {
+        apb1_div_factor = 1;
+    }
+    else if (ppre1 == 4U)
+    {
+        apb1_div_factor = 2;
+    }
+    else if(ppre1 == 5U)
+    {
+        apb1_div_factor = 4;
+    }
+    else if(ppre1 == 6U)
+    {
+        apb1_div_factor = 8;
+    }
+    else if(ppre1 == 7U)
+    {
+        apb1_div_factor = 16;
+    }
+
+    /* Calculate PCLK1 using HCLK and APB1 Prescaler */
+    uint32_t pclk1 = hclk / apb1_div_factor;
+
+    return pclk1;
 }

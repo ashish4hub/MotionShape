@@ -15,44 +15,9 @@
 
 #include "timebase.h"
 #include "../core/cortex_m4.h"
+#include "../core/stm32f401xx.h"
 #include "../nvic/nvic.h"
 
-/* TIM2 Base Address */
-#define TIM2_BASE 0x40000000UL
-
-/* RCC Register Base Register */
-#define RCC_BASE 0x40023800UL
-
-/* RCC_APB1ENR Offset */
-#define RCC_APB1ENR_OFFSET 0x40U
-
-/* RCC_APB1RSTR Offset */
-#define RCC_APB1RSTR_OFFSET 0x20U
-
-/* RCC_APB1ENR Register */
-#define RCC_APB1ENR (*(volatile uint32_t*)(RCC_BASE + RCC_APB1ENR_OFFSET))
-
-/* RCC_APB1RSTR Register */
-#define RCC_APB1RSTR (*(volatile uint32_t*)(RCC_BASE + RCC_APB1RSTR_OFFSET))
-
-/* TIM2 Register Structure */
-typedef struct
-{
-    uint32_t CR1;
-    uint32_t CR2;
-    uint32_t SMCR;
-    uint32_t DIER;
-    uint32_t SR;
-    uint32_t EGR;
-    uint32_t CCMR1;
-    uint32_t CCMR2;
-    uint32_t CCER;
-    uint32_t CNT;
-    uint32_t PSC;
-    uint32_t ARR;
-}tim2_reg_t;
-
-#define TIM2 ((tim2_reg_t *)TIM2_BASE)
 
 /* System Tick Counter */
 static volatile uint32_t system_tick_ms = 0;
@@ -61,13 +26,13 @@ static volatile uint32_t system_tick_ms = 0;
 void timebase_init(void)
 {
     /* Set TIM2 in RCC_APB1RSTR */
-    RCC_APB1RSTR |= (1U << 0);
+    RCC->RCC_APB1RSTR |= (1U << 0);
 
     /* Clear TIM2 in RCC_APB1RSTR */
-    RCC_APB1RSTR &= ~(1U << 0);
+    RCC->RCC_APB1RSTR &= ~(1U << 0);
 
     /* Enable TIM2 in RCC_APB1ENR */
-    RCC_APB1ENR |= (1U << 0);
+    RCC->RCC_APB1ENR |= (1U << 0);
 
     /* TIM2_CR1 Register */
     TIM2->CR1 &= ~(1U << 0);

@@ -15,8 +15,8 @@
 */
 
 
-#include "system_stm32f4xx.h"
-#include "../../hal/core/stm32f401xx.h"
+#include "stm32f401xx_init.h"
+#include "../../stm32f401xx.h"
 
 #define HSI 16000000UL
 

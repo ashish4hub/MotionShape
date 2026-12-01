@@ -37,7 +37,7 @@ void system_init(void)
     /* Configure Volatge Scaling: SCALE 2 Mode */
     PWR->PWR_CR = (PWR->PWR_CR & ~(3U << 14)) | (2U << 14);
 
-    while (!((PWR->PWR_CSR & (1U << 14)) == 0U))
+    while ((PWR->PWR_CSR & (1U << 14)) == 0U)
     {
         /* Wait until voltage scaling is ready */
     }
@@ -71,7 +71,7 @@ void system_init(void)
         /* Wait until PLL is ready */
     }
     
-    RCC->RCC_CFGR = (RCC->RCC_CFGR & ~(0x7U << 4)) | (0U << 4);
+    RCC->RCC_CFGR = (RCC->RCC_CFGR & ~(0xFU << 4)) | (0U << 4);
     RCC->RCC_CFGR = (RCC->RCC_CFGR & ~(0x7U << 10)) | (0x4U << 10);
     RCC->RCC_CFGR = (RCC->RCC_CFGR & ~(0x7U << 13)) | (0x0U << 13);
     RCC->RCC_CFGR = (RCC->RCC_CFGR & ~(3U << 0)) | (2U << 0);
@@ -88,7 +88,7 @@ uint32_t system_get_sysclk(void)
 {
     uint32_t sysclck_value = 0;
 
-    uint64_t temp_sysclk_value;
+    uint64_t temp_sysclk_value = 0;
 
     /* PLL Clock Source */
     uint32_t pllsrc = (RCC->RCC_PLLCFGR >> 22U) & 1U;

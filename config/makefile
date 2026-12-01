@@ -8,7 +8,7 @@ SIZE = arm-none-eabi-size
 
 # Project Files
 TARGET = firmware
-SOURCES = ../hal/core/root/stm32f401xx_startup.c ../hal/core/root/system_init/stm32f401xx_init.c ../hal/gpio/gpio.c ../hal/timebase/timebase.c ../hal/nvic/nvic.c main.c
+SOURCES = ../hal/core/root/stm32f401xx_startup.c ../hal/core/root/system_init/stm32f401xx_init.c ../hal/gpio/gpio.c ../hal/timebase/timebase.c ../hal/nvic/nvic.c main.c ../hal/usart/usart.c
 OBJECTS = $(SOURCES:.c=.o)
 
 # Flag

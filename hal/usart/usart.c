@@ -7,7 +7,12 @@
 
 #include "../core/stm32f401xx.h"
 #include "../gpio/gpio.h"
-#include "../core/root/system_init/stm32f401xx_init.h"
+#include "../core/stm32f401xx_init/stm32f401xx_init.h"
+#include "../nvic/nvic.h"
+#include "../gpio/gpio.h"
+
+volatile uint8_t tx_data = 0;
+volatile uint8_t transmission_done = 0;
 
 /* USART Initialization */
 void usart_init(uint32_t baud)
@@ -48,14 +53,32 @@ void usart_init(uint32_t baud)
 
     /* USART2 Enable */
     USART2->CR1 |= (1 << 13U);
+
+    /* USART2 Interrupt Enable */
+    nvic_enable(USART2_IRQn);
 }
 
 /* USART Transmit */
 void usart_write(uint8_t data)
 {
-    while ((USART2->SR & (1U << 7)) == 0)
+    //while(!(USART2->SR & (1U << 7))) {}
+    //USART2->DR = data;
+    
+    if(transmission_done == 0)
     {
-        
+        tx_data = data;                            // Copy data to global variable
+        USART2->CR1 |= (1U << 7);                   // Enable TX Interrupt
+        transmission_done = 1;
     }
-    USART2->DR = data;
+}
+
+/* USART2 Interrupt Service Routine */
+void USART2_IRQHandler(void)
+{
+    if((USART2->SR & (1U << 7)))
+    {
+        USART2->DR = tx_data;
+        USART2->CR1 &= ~(1U << 7);
+        transmission_done = 0;
+    }
 }

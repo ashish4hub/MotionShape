@@ -58,7 +58,7 @@ void timebase_init(void)
     TIM2->DIER |= (1U << 0);         // Enable TIM2 Upadte Interrupt
 
     /* Enable TIM2 Interrupt in NVIC */
-    nvic_enable_irq(TIM2_IRQn);
+    nvic_enable(TIM2_IRQn);
 
     /* Enable Counter */
     TIM2->CR1 |= (1 << 0U);

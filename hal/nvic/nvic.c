@@ -3,7 +3,7 @@
 #include "../core/cortex_m4.h"
 #include "nvic.h"
 
-void nvic_enable_irq(IRQn_type IRQn)
+void nvic_enable(IRQn_type IRQn)
 {
     if(IRQn < 0)
     {

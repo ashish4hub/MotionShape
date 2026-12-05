@@ -3,6 +3,6 @@
 
 #include "../core/stm32f401xx.h"
 
-void nvic_enable_irq(IRQn_type IRQn);
+void nvic_enable(IRQn_type IRQn);
 
 #endif

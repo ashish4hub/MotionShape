@@ -1,103 +1,37 @@
-/* USART Driver */
-
-/*
-Interrupt driven USART data Transmitting and Receiving
-*/
-
+/*========================================================= USART Driver =========================================================*/
 /*
 * MCU = STM32F401CCU6
+* Core = ARM Cortex-M4
+* Flash = 256 KB
+* SRAM = 65 KB
 * Peripheral = USART2
 */
 
+/*
+* => Driver is Developed under MotionShape Project [https://github.com/ashish4hub/MotionShape]
+*/
 
-#include <stdbool.h>
+
+
 #include "../core/stm32f401xx.h"
 #include "../gpio/gpio.h"
 #include "../core/stm32f401xx_init/stm32f401xx_init.h"
 #include "../nvic/nvic.h"
 #include "../gpio/gpio.h"
+#include "../usart/usart.h"
 
+#define NULL 0UL
 
-/*-------------------------------------------- Buffer ----------------------------------------*/
-#define TX_buffer_size 64
-#define RX_buffer_size 64
-
-volatile uint8_t TX_BUFFER[TX_buffer_size];
-volatile uint8_t TX_HEAD = 0;
-volatile uint8_t TX_TAIL = 0;
-
-volatile uint8_t RX_BUFFER[RX_buffer_size];
-volatile uint8_t RX_HEAD = 0;
-volatile uint8_t RX_TAIL = 0;
-
-/*---------------------------------------- Buffer status APIs ----------------------------------*/
-bool tx_buffer_empty(void)
+/* TX handling structure */
+typedef struct
 {
-    if(TX_HEAD == TX_TAIL) return true;
-    else return false;
-}
+    const uint8_t *tx_data;
+    uint16_t tx_length;
+    uint16_t tx_position;
+    volatile USART_TX_status tx_state;
+} USART_TX_handle;
 
-bool tx_buffer_full(void)
-{
-    if((TX_HEAD + 1) % TX_buffer_size == TX_TAIL) return true;
-    else return false;
-}
-
-bool rx_buffer_empty(void)
-{
-    if(RX_HEAD == RX_TAIL) return true;
-    else return false;
-}
-
-bool rx_buffer_full(void)
-{
-    if((RX_HEAD + 1) % RX_buffer_size == RX_TAIL) return true;
-    else return false;
-}
-
-/*------------------------------------- Internal Operation Functions ----------------------------*/
-
-/* Push byte into TX buffer */
-bool tx_push_byte(uint8_t data)
-{
-    if(tx_buffer_full() == true) return false;
-
-    TX_BUFFER[TX_HEAD] = data;
-    TX_HEAD = (TX_HEAD + 1) % TX_buffer_size;
-    return true;
-}
-
-/* Retrieve byte from TX buffer */
-bool tx_pop_byte(uint8_t *data)
-{
-    if(tx_buffer_empty() == true) return false;
-
-    *data = TX_BUFFER[TX_TAIL];
-    TX_TAIL = (TX_TAIL + 1) % TX_buffer_size;
-
-    return true;
-}
-
-/* Store received byte into RX buffer */
-bool rx_store_byte(uint8_t data)
-{
-    if(rx_buffer_full() == true) return false;
-
-    RX_BUFFER[RX_HEAD] = data;
-    RX_HEAD = (RX_HEAD + 1) % RX_buffer_size;
-    return true;
-}
-
-/* Read received byte from RX buffer */
-bool rx_pop_byte(uint8_t *data)
-{
-    if(rx_buffer_empty() == true) return false;
-    
-    *data = RX_BUFFER[RX_TAIL];
-    RX_TAIL = (RX_TAIL + 1) % RX_buffer_size;
-
-    return true;
-}
+USART_TX_handle tx_handle;
 
 
 /*--------------------------------------- Public Interface Functions ------------------------------*/
@@ -150,13 +84,21 @@ void usart_init(uint32_t baud)
 }
 
 /* USART Transmit */
-void usart_print(const char *string)
+USART_TX_status usart_transmit(const uint8_t *data, uint16_t length)
 {
-    while(*string)
-    {
-        tx_push_byte(*string++);
-        USART2->CR1 |= (1U << 7);
-    }
+    if(data == NULL || length == NULL) return USART_ERROR;
+
+    if(tx_handle.tx_state == USART_BUSY) return USART_BUSY;
+
+    /* Initialize Transmission */
+    tx_handle.tx_data = data;
+    tx_handle.tx_length = length;
+    tx_handle.tx_position = 0;
+    tx_handle.tx_state = USART_BUSY;
+
+    USART2->CR1 |= (1U << 7);
+
+    return USART_OK;
 }
 
 /* USART Read */
@@ -168,25 +110,33 @@ uint8_t usart_read(void)
 /*--------------------------------- USART2 Interrupt Service Routine -----------------------------*/
 void USART2_IRQHandler(void)
 {
-    /* TX Handling */
-    if((USART2->SR & (1U << 7)) && (USART2->CR1 & (1U << 7)))
-    {
-        uint8_t tx_data;
-
-        if(tx_pop_byte(&tx_data))
-        {
-            USART2->DR = tx_data;
-        }
-        else
-        {
-            USART2->CR1 &= ~(1U << 7);
-        }
-    }
-
     /* RX Handling */
     if(USART2->SR & (1U << 5))
     {
-        uint8_t rx_data = (uint8_t)USART2->DR;
-        rx_store_byte(rx_data);
+    }
+
+    /* TX Handling */
+    if((USART2->SR & (1U << 7)) && (USART2->CR1 & (1U << 7)))
+    {
+        if(tx_handle.tx_position < tx_handle.tx_length)
+        {
+            USART2->DR = tx_handle.tx_data[tx_handle.tx_position];
+
+            tx_handle.tx_position++;
+        }
+
+        else
+        /* Disable TXEIE interrupt and Enable TCIE Interrupt */
+        {
+            USART2->CR1 &= ~(1U << 7);
+            USART2->CR1 |= (1U << 6);
+        }
+
+        /* Disable TCIE Interrupt after complition */
+        if((USART2->SR & (1U << 7)) && (USART2->CR1 & (1U << 6)))
+        {
+            USART2->CR1 &= ~(1U << 6);
+            tx_handle.tx_state = USART_READY;
+        }
     }
 }
